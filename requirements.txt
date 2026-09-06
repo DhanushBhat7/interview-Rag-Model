@@ -1,0 +1,9 @@
+streamlit
+pandas
+openpyxl
+sentence-transformers
+faiss-cpu
+huggingface_hub
+python-dotenv
+reportlab
+numpy
