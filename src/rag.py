@@ -1,15 +1,12 @@
-import os
-from dotenv import load_dotenv
-from huggingface_hub import InferenceClient
-from retriever import InterviewRetriever
 
-load_dotenv()
+from retriever import InterviewRetriever
+import ollama
+
 
 class InterviewRAG:
     def __init__(self):
-        self.retriver = InterviewRetriever()
-        self.client = InferenceClient(api_key=os.getenv("HF_TOKEN"),provider="auto")
-        self.model = "openai/gpt-oss-120b"
+            self.retriver = InterviewRetriever()
+            self.model = "qwen3:1.7b"
 
     def generate_answer(self,company,job_role,user_ques):
         query = f"""company : {company} jobrole : {job_role} userquestion: {user_ques}"""
@@ -46,12 +43,15 @@ class InterviewRAG:
             Provide a helpful and structured answer.
             """
         messages = [{"role": 'system', "content" : system_prompt},{"role": 'user', "content" : user_prompt}]
-        completion = self.client.chat.completions.create(
+        completion = ollama.chat(
             model=self.model,
             messages=messages,
-            max_tokens=1200,
-            temperature=0.4
-        )
-        answer = completion.choices[0].message.content
+            think = False,
+            options= {
+                "temperature": 0.4,
+                "num_predict": 1200
+            }
+            )
+        answer = completion["message"]["content"]
         return answer,results
 
