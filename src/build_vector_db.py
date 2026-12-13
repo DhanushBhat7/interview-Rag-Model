@@ -1,16 +1,21 @@
 import os 
 import pickle
 import faiss
-from dataloader import load_excel,convert_to_documents
+from dataloader import load_all_documents
 from embeddings import Embedding_model
+from pathlib import Path
 
-EXCEL_FILE = "D:\learning\interview Rag Model\data\knowledge_base.xls"
-VECTOR_FOLDER = "vector_store"
+BASE_DIR = Path(__file__).resolve().parent.parent
+DATA_FOLDER = BASE_DIR / "data"
+VECTOR_FOLDER = BASE_DIR / "src" / "vector_store"
 
 def build_vector_database():
-    excel_data = load_excel(EXCEL_FILE)
-    documents = convert_to_documents(excel_data)
-
+    print("Loading Knowledge Database")
+    documents = load_all_documents(DATA_FOLDER)
+    if not documents:
+        print("No documents found.")
+        return
+    print(f"Total documents: {len(documents)}")
     texts = [document["text"] for document in documents]
 
     embedding_model = Embedding_model()
@@ -19,13 +24,30 @@ def build_vector_database():
     index = faiss.IndexFlatL2(dimension)
     index.add(embeddings.astype("float32"))
 
-    os.makedirs(VECTOR_FOLDER,exist_ok=True)
+    VECTOR_FOLDER.mkdir(
+        parents=True,
+        exist_ok=True
+    )
 
-    faiss.write_index(index , f"{VECTOR_FOLDER}/interview.index")
-    with open(f"{VECTOR_FOLDER}/metadata.pkl","wb") as file:
-        pickle.dump(documents,file)
-    print("Vector Database created sucessfully")
+
+    faiss.write_index(
+        index,
+        str(VECTOR_FOLDER / "interview.index")
+    )
+
+    with open(
+        VECTOR_FOLDER / "metadata.pkl",
+        "wb"
+    ) as file:
+
+        pickle.dump(documents, file)
+
+    print("Vector Database updated successfully!")
+
+    print(f"Total vectors: {index.ntotal}")
+
 
 if __name__ == "__main__":
+
     build_vector_database()
 

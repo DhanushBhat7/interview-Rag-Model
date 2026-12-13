@@ -1,57 +1,99 @@
-
 from retriever import InterviewRetriever
 import ollama
 
 
 class InterviewRAG:
+
     def __init__(self):
-            self.retriver = InterviewRetriever()
-            self.model = "qwen3:1.7b"
+        self.retriver = InterviewRetriever()
+        self.model = "qwen3:1.7b"
 
-    def generate_answer(self,company,job_role,user_ques):
-        query = f"""company : {company} jobrole : {job_role} userquestion: {user_ques}"""
-        results = self.retriver.search(query=query,company=company,job_role=job_role,top_k=8)
+    def generate_answer(self, company, job_role, user_ques, year=None):
 
-        context = "\n\n".join(result["text"] for result in results)
+        query = f"""
+        company: {company}
+        jobrole: {job_role}
+        userquestion: {user_ques}
+        """
+
+        # Retrieve relevant documents
+        results = self.retriver.search(
+            query=query,
+            company=company,
+            job_role=job_role,
+            top_k=8,
+            year=year
+        )
+
+        # Check if information is available
+        if not results:
+            return (
+                "No matching information is available in the knowledge base.",
+                []
+            )
+
+        # Combine retrieved documents
+        context = "\n\n".join(
+            result["text"] for result in results
+        )
+
+        # System instructions
         system_prompt = """
-            You are an AI Interview Preparation Assistant.
+        You are an AI Interview Preparation Assistant.
 
-            Your purpose is to help students prepare for job interviews.
+        Your purpose is to help students prepare for job interviews.
 
-            IMPORTANT RULES:
+        IMPORTANT RULES:
 
-            1. Use the retrieved knowledge base as your primary source.
-            2. Do not invent company-specific interview processes.
-            3. If information is not available, clearly say:
-            "This information is not available in the knowledge base."
-            4. Always provide structured answers.
-            5. Focus on helping students prepare effectively.
-            """
+        1. Use the retrieved knowledge base as your primary source.
+        2. Do not invent company-specific interview processes.
+        3. If information is not available, clearly say:
+           "This information is not available in the knowledge base."
+        4. Always provide structured answers.
+        5. Focus on helping students prepare effectively.
+        6. Always mention the year of company-specific information.
+        7. Prefer the latest relevant information if no year is selected.
+        8. If a specific year is selected, use that year's information.
+        9. Do not mix conflicting interview processes from different years.
+        10. Do not present historical information as current information.
+        """
 
+        # Determine requested year
+        requested_year = year if year is not None else "Latest Available"
+
+        # User prompt
         user_prompt = f"""
-            STUDENT INFORMATION:
-            Company: {company}
-            Job Role: {job_role}
+        STUDENT INFORMATION:
+        Company: {company}
+        Job Role: {job_role}
+        Interview Year: {requested_year}
 
-            RETRIEVED KNOWLEDGE BASE:
-            {context}
+        RETRIEVED KNOWLEDGE BASE:
+        {context}
 
-            USER QUESTION:
+        USER QUESTION:
+        {user_ques}
 
-            {user_ques}
+        Provide a helpful and structured answer.
+        """
 
-            Provide a helpful and structured answer.
-            """
-        messages = [{"role": 'system', "content" : system_prompt},{"role": 'user', "content" : user_prompt}]
+        messages = [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt}
+        ]
+
+        # Generate answer using local Qwen model
         completion = ollama.chat(
             model=self.model,
             messages=messages,
-            think = False,
-            options= {
+            think=False,
+            options={
                 "temperature": 0.4,
                 "num_predict": 1200
             }
-            )
-        answer = completion["message"]["content"]
-        return answer,results
+        )
 
+        # Extract generated answer
+        answer = completion["message"]["content"]
+
+        return answer, results

@@ -1,7 +1,7 @@
 import pickle
 import faiss
 import numpy as np
-
+from pathlib import Path
 from embeddings import Embedding_model
 
 
@@ -9,12 +9,14 @@ class InterviewRetriever:
 
     def __init__(self):
 
+        vector_folder = (Path(__file__).resolve().parent / "vector_store")
+
         self.index = faiss.read_index(
-            "vector_store/interview.index"
+            str(vector_folder/"interview.index")
         )
 
         with open(
-            "vector_store/metadata.pkl",
+            vector_folder/"metadata.pkl",
             "rb"
         ) as file:
 
@@ -29,22 +31,17 @@ class InterviewRetriever:
         company=None,
         job_role=None,
         branch=None,
-        top_k=8
+        top_k=8,
+        year = None
     ):
 
         query_embedding = self.embedding_model.create_query_embedding(
             query
         )
 
-        # Search more documents first
-        search_k = min(
-            top_k * 5,
-            len(self.documents)
-        )
-
         distances, indices = self.index.search(
             query_embedding.astype("float32"),
-            search_k
+            self.index.ntotal
         )
 
         results = []
@@ -57,6 +54,11 @@ class InterviewRetriever:
             document = self.documents[index]
 
             metadata = document["metadata"]
+            document_year =int(metadata.get("Year",0))
+
+            if year is not None:
+                if document_year != int(year):
+                    continue
 
             score = 0
 
@@ -99,14 +101,15 @@ class InterviewRetriever:
             results.append(
                 {
                     "document": document,
-                    "score": score
+                    "score": score,
+                    "year" : document_year
                 }
             )
 
 
         # Sort using metadata relevance
         results.sort(
-            key=lambda x: x["score"],
+            key=lambda x: (x["score"],x["year"]),
             reverse=True
         )
 
