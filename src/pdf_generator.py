@@ -1,4 +1,5 @@
 from reportlab.lib.pagesizes import A4
+from io import BytesIO
 
 from reportlab.platypus import (
     SimpleDocTemplate,
@@ -14,12 +15,11 @@ from reportlab.lib.units import inch
 def generate_pdf(
     company,
     job_role,
-    answer,
-    filename="interview_report.pdf"
-):
+    answer):
 
+    buffer = BytesIO()
     document = SimpleDocTemplate(
-        filename,
+        buffer,
         pagesize=A4,
         rightMargin=50,
         leftMargin=50,
@@ -74,4 +74,4 @@ def generate_pdf(
 
     document.build(elements)
 
-    return filename
+    return

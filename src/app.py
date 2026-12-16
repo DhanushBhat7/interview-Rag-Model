@@ -67,9 +67,13 @@ with st.sidebar:
 
     st.divider()
 
-    if st.button("🗑 Clear Chat"):
+    if st.button("Clear Chat"):
 
         st.session_state.messages = []
+
+        st.session_state.pop("pdf_data", None)
+
+        st.session_state.pop("pdf_name", None)
 
         st.rerun()
 
@@ -197,25 +201,22 @@ if question:
     # PDF
     # -------------------------
 
-    pdf_file = generate_pdf(
-
-        company=company,
-
-        job_role=job_role,
-
-        answer=answer
+    st.session_state.pdf_data = generate_pdf(
+    company=company,
+    job_role=job_role,
+    answer=answer
     )
 
+    st.session_state.pdf_name = (
+        f"{company}_{job_role}_Interview_Report.pdf"
+    )
 
-    with open(pdf_file, "rb") as file:
+if "pdf_data" in st.session_state:
 
-        st.download_button(
-
-            label="📄 Download Interview Report",
-
-            data=file,
-
-            file_name=f"{company}_{job_role}_Interview_Report.pdf",
-
-            mime="application/pdf"
-        )
+    st.download_button(
+        label="📄 Download Interview Report",
+        data=st.session_state.pdf_data,
+        file_name=st.session_state.pdf_name,
+        mime="application/pdf",
+        on_click="ignore"
+    )
