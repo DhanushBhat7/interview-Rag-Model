@@ -18,6 +18,10 @@ if "messages" not in st.session_state:
 
     st.session_state.messages = []
 
+@st.cache_resource
+def load_rag():
+
+    return InterviewRAG()
 
 if "rag" not in st.session_state:
 

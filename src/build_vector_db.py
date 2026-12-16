@@ -4,6 +4,7 @@ import faiss
 from dataloader import load_all_documents
 from embeddings import Embedding_model
 from pathlib import Path
+from cache import Answercache
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_FOLDER = BASE_DIR / "data"
@@ -45,6 +46,11 @@ def build_vector_database():
     print("Vector Database updated successfully!")
 
     print(f"Total vectors: {index.ntotal}")
+
+    cache = Answercache()
+    cache.clear()
+    print("Knowledge base updated successfully.")
+    print("Old cached answers removed.")
 
 
 if __name__ == "__main__":

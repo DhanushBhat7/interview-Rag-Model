@@ -1,14 +1,19 @@
 from retriever import InterviewRetriever
 import ollama
 
+import threading
+from cache import Answercache
+
+generation_lock = threading.Lock()
 
 class InterviewRAG:
 
     def __init__(self):
         self.retriver = InterviewRetriever()
         self.model = "qwen3:1.7b"
+        self.cache = Answercache()
 
-    def generate_answer(self, company, job_role, user_ques, year=None):
+    def generate_uncached_answer(self, company, job_role, user_ques, year=None):
 
         query = f"""
         company: {company}
@@ -97,3 +102,71 @@ class InterviewRAG:
         answer = completion["message"]["content"]
 
         return answer, results
+
+    
+    def generate_answer(
+        self, company, job_role, user_ques, year=None
+    ):
+
+        # Step 1: Generate unique cache key
+        key = self.cache.generate_key(
+            company,
+            job_role,
+            user_ques,
+            year
+        )
+
+        # Step 2: Check existing cache
+        cached = self.cache.get(key)
+
+        if cached is not None:
+
+            print("CACHE HIT")
+
+            return cached
+
+        # Step 3: Limit simultaneous model requests
+        acquired = generation_lock.acquire(timeout=60)
+
+        if not acquired:
+
+            return (
+                "The server is busy. Please try again shortly.",
+                []
+            )
+
+        try:
+
+            # Step 4: Check cache again
+            cached = self.cache.get(key)
+
+            if cached is not None:
+
+                print("CACHE HIT AFTER WAITING")
+
+                return cached
+
+            print("CACHE MISS - Calling Ollama")
+
+            # Step 5: Run existing RAG pipeline
+            answer, results = self.generate_uncached_answer(
+                company,
+                job_role,
+                user_ques,
+                year
+            )
+
+            # Step 6: Save successful answers
+            if answer.strip() and results:
+
+                self.cache.save(
+                    key,
+                    answer,
+                    results
+                )
+
+            return answer, results
+
+        finally:
+
+            generation_lock.release()
