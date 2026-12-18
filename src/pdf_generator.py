@@ -74,4 +74,4 @@ def generate_pdf(
 
     document.build(elements)
 
-    return
+    return buffer.getvalue()

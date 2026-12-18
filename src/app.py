@@ -70,10 +70,8 @@ with st.sidebar:
     if st.button("Clear Chat"):
 
         st.session_state.messages = []
-
-        st.session_state.pop("pdf_data", None)
-
-        st.session_state.pop("pdf_name", None)
+        st.session_state.pdf_data = None
+        st.session_state.pdf_name = "interview_report.pdf"
 
         st.rerun()
 
@@ -115,6 +113,12 @@ Then ask questions like:
 # -------------------------
 # CHAT INPUT
 # -------------------------
+
+if "pdf_data" not in st.session_state:
+        st.session_state.pdf_data = None
+
+if "pdf_name" not in st.session_state:
+    st.session_state.pdf_name = "interview_report.pdf"
 
 question = st.chat_input(
     "Ask about your interview preparation..."
@@ -172,6 +176,15 @@ if question:
 
                 )
             )
+            st.session_state.pdf_data = generate_pdf(
+                company=company,
+                job_role=job_role,
+                answer=answer
+            )
+
+            st.session_state.pdf_name = (
+                f"{company}_{job_role}_Interview_Report.pdf"
+            )
 
 
         st.markdown(answer)
@@ -211,12 +224,13 @@ if question:
         f"{company}_{job_role}_Interview_Report.pdf"
     )
 
-if "pdf_data" in st.session_state:
+if st.session_state.pdf_data is not None:
 
     st.download_button(
         label="📄 Download Interview Report",
         data=st.session_state.pdf_data,
         file_name=st.session_state.pdf_name,
         mime="application/pdf",
+        key="download_report",
         on_click="ignore"
     )
